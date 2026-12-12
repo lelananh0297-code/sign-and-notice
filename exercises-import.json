@@ -1,0 +1,35 @@
+{
+  "topic": "Warning Signs",
+  "title": "Warning Signs Quick Check",
+  "description": "Bài kiểm tra nhanh nhận biết biển báo nguy hiểm cho học sinh THCS.",
+  "exercise_type": "multiple_choice",
+  "is_published": true,
+  "items": [
+    {
+      "question_text": "What should drivers do when they see a School Zone Ahead sign?",
+      "options_json": {
+        "options": [
+          "Drive faster to pass quickly",
+          "Slow down and watch for students",
+          "Park in front of the school gate",
+          "Turn off the headlights"
+        ]
+      },
+      "correct_answer": "Slow down and watch for students",
+      "explanation": "Khi thấy biển cảnh báo khu vực trường học, người lái xe phải giảm tốc độ và chú ý quan sát học sinh."
+    },
+    {
+      "question_text": "Which road condition does the Slippery Road sign warn about?",
+      "options_json": {
+        "options": [
+          "Heavy traffic jam",
+          "Road under construction",
+          "Surface with low grip due to rain or oil",
+          "One-way street"
+        ]
+      },
+      "correct_answer": "Surface with low grip due to rain or oil",
+      "explanation": "Biển đường trơn trượt cảnh báo mặt đường dễ trượt khi mưa hoặc có dầu."
+    }
+  ]
+}

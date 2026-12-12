@@ -1,0 +1,32 @@
+[
+  {
+    "topic": "Warning Signs",
+    "word": "intersection",
+    "meaning_vi": "ngã tư, giao lộ",
+    "ipa": "/ˌɪntərˈsekʃən/",
+    "word_type": "noun",
+    "example_sentence": "Slow down when approaching a busy intersection.",
+    "image_url": "",
+    "is_published": true
+  },
+  {
+    "topic": "Prohibition Signs",
+    "word": "U-turn",
+    "meaning_vi": "quay đầu xe",
+    "ipa": "/ˈjuː tɜːrn/",
+    "word_type": "noun",
+    "example_sentence": "Drivers must not make a U-turn on this narrow bridge.",
+    "image_url": "",
+    "is_published": true
+  },
+  {
+    "topic": "Traffic Safety",
+    "word": "traffic light",
+    "meaning_vi": "đèn giao thông",
+    "ipa": "/ˈtræfɪk laɪt/",
+    "word_type": "noun phrase",
+    "example_sentence": "Wait until the traffic light turns green before crossing.",
+    "image_url": "",
+    "is_published": true
+  }
+]
