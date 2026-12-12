@@ -153,9 +153,15 @@ body {
   <!-- Image Picker Modal -->
   <div id="image-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full p-6 max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 class="text-lg font-bold text-slate-900">Chọn ảnh từ Thư viện</h3>
-        <button type="button" id="image-picker-close" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-sm font-bold">Đóng</button>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition">
+            + Tải ảnh nhanh
+            <input id="image-picker-quick-upload" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          </label>
+          <button type="button" id="image-picker-close" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Đóng</button>
+        </div>
       </div>
       <div id="image-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto pr-1"></div>
     </div>
@@ -3663,19 +3669,18 @@ window.TSA_CONFIG = {
           );
           tabContent = `
             <div class="bg-white rounded-2xl border border-slate-200 p-6 mb-6">
-              <h3 class="text-lg font-bold text-slate-900 mb-2">Tải ảnh biển báo lên Supabase Storage</h3>
-              <p class="text-sm text-slate-500 mb-4">Hỗ trợ PNG, JPG, JPEG, WEBP (tối đa 5MB). Ảnh sẽ được lưu trữ online vĩnh viễn.</p>
-              <form id="img-upload-form" class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-                <div class="flex-1">
-                  <label class="block text-xs font-bold text-slate-600 mb-1">Chọn tệp ảnh *</label>
-                  <input id="img-file-input" type="file" accept="image/png,image/jpeg,image/webp" required class="w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-50 file:text-blue-700 file:font-bold" />
-                </div>
-                <div class="sm:w-64">
-                  <label class="block text-xs font-bold text-slate-600 mb-1">Tên ảnh (tùy chọn)</label>
-                  <input id="img-custom-name" type="text" placeholder="VD: stop-sign" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-                </div>
-                <button type="submit" id="img-upload-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700">Tải ảnh lên</button>
-              </form>
+              <h3 class="text-lg font-bold text-slate-900 mb-1">Tải ảnh hàng loạt lên Supabase Storage</h3>
+              <p class="text-sm text-slate-500 mb-4">Chọn nhiều ảnh cùng lúc hoặc kéo thả cả nhóm ảnh PNG, JPG, JPEG, WEBP vào khung bên dưới (tối đa 5MB/ảnh).</p>
+              <div id="img-dropzone" class="border-2 border-dashed border-blue-300 bg-blue-50/40 rounded-2xl p-6 text-center transition hover:border-blue-500 hover:bg-blue-50/70 mb-4">
+                <p class="text-sm font-bold text-blue-900 mb-2">Kéo thả nhiều ảnh vào đây</p>
+                <p class="text-xs text-slate-500 mb-3">Hệ thống tự động giữ tên file làm tên ảnh để bạn dễ tìm kiếm</p>
+                <form id="img-upload-form" class="flex flex-col sm:flex-row gap-3 items-center justify-center">
+                  <input id="img-file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple required class="text-sm file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white file:font-bold hover:file:bg-blue-700" />
+                  <input id="img-custom-name" type="text" placeholder="Tiền tố tên ảnh (tùy chọn)" class="w-full sm:w-52 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+                  <button type="submit" id="img-upload-btn" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700">Tải lên ngay</button>
+                </form>
+                <div id="img-upload-progress" class="hidden mt-3 text-xs font-bold text-blue-700"></div>
+              </div>
             </div>
 
             <div class="flex items-center justify-between gap-4 mb-4">
@@ -4081,24 +4086,59 @@ window.TSA_CONFIG = {
         }
 
         else if (activeTab === 'images') {
+          async function handleBatchUpload(fileList) {
+            if (!guardOnlineWrite()) return;
+            const files = Array.from(fileList || []).filter((f) =>
+              ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(f.type)
+            );
+            if (files.length === 0) {
+              showToast('Vui lòng chọn ít nhất 1 ảnh PNG, JPG, JPEG hoặc WEBP.', 'warning');
+              return;
+            }
+            const prefix = container.querySelector('#img-custom-name').value.trim();
+            const btn = container.querySelector('#img-upload-btn');
+            const prog = container.querySelector('#img-upload-progress');
+            btn.disabled = true;
+            prog.classList.remove('hidden');
+
+            let okCount = 0;
+            for (let i = 0; i < files.length; i++) {
+              const f = files[i];
+              prog.textContent = `Đang tải ${i + 1} / ${files.length}: ${f.name}...`;
+              const customName = prefix ? (files.length > 1 ? `${prefix}-${i + 1}` : prefix) : '';
+              try {
+                await window.TSAService.uploadImage(f, customName);
+                okCount += 1;
+              } catch (err) {
+                showToast(`Lỗi tải ${f.name}: ${err.message}`, 'error');
+              }
+            }
+            btn.disabled = false;
+            prog.classList.add('hidden');
+            if (okCount > 0) {
+              showToast(`Đã tải lên thành công ${okCount}/${files.length} ảnh!`, 'success');
+              await reloadAll();
+            }
+          }
+
           container.querySelector('#img-upload-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!guardOnlineWrite()) return;
-            const file = container.querySelector('#img-file-input').files[0];
-            if (!file) return;
-            const customName = container.querySelector('#img-custom-name').value.trim();
-            const btn = container.querySelector('#img-upload-btn');
-            btn.disabled = true;
-            btn.textContent = 'Đang tải lên...';
-            try {
-              await window.TSAService.uploadImage(file, customName);
-              showToast('Tải ảnh lên Supabase Storage thành công!', 'success');
-              await reloadAll();
-            } catch (err) {
-              showToast('Lỗi tải ảnh: ' + err.message, 'error');
-            } finally {
-              btn.disabled = false;
-              btn.textContent = 'Tải ảnh lên';
+            await handleBatchUpload(container.querySelector('#img-file-input').files);
+          });
+
+          const dz = container.querySelector('#img-dropzone');
+          dz.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dz.classList.add('border-blue-600', 'bg-blue-100/60');
+          });
+          dz.addEventListener('dragleave', () => {
+            dz.classList.remove('border-blue-600', 'bg-blue-100/60');
+          });
+          dz.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            dz.classList.remove('border-blue-600', 'bg-blue-100/60');
+            if (e.dataTransfer && e.dataTransfer.files) {
+              await handleBatchUpload(e.dataTransfer.files);
             }
           });
 
@@ -4353,6 +4393,28 @@ window.TSA_CONFIG = {
     }
 
     closeBtn.onclick = close;
+    const quickInp = document.getElementById('image-picker-quick-upload');
+    if (quickInp) {
+      quickInp.value = '';
+      quickInp.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!window.TSAService.isLive) {
+          showToast('Chế độ xem trước: Kết nối Supabase để tải ảnh lên Storage.', 'warning');
+          return;
+        }
+        try {
+          showToast('Đang tải ảnh lên...', 'info');
+          const asset = await window.TSAService.uploadImage(file);
+          state.data.media_assets.unshift(asset);
+          onSelect(asset.public_url);
+          close();
+          showToast('Đã tải ảnh và chọn xong!', 'success');
+        } catch (err) {
+          showToast('Lỗi tải ảnh: ' + (err.message || err), 'error');
+        }
+      };
+    }
     grid.querySelectorAll('.picker-img-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         onSelect(btn.getAttribute('data-url'));
